@@ -16,6 +16,11 @@ class DBManager:
         self.conn = psycopg2.connect(**DB_CONFIG)
         self.conn.autocommit = True
 
+    def close_connection(self):
+        """Закрывает соединение с базой данных"""
+        if self.conn:
+            self.conn.close()
+
     def create_tables(self):
         """Создание таблиц в базе данных для работодателей и вакансий"""
         try:
@@ -160,3 +165,111 @@ class DBManager:
 
         except Exception as e:
             print(f"Ошибка при добавлении вакансии {vacancy_data.get('name')}: {e}")
+
+    def get_companies_and_vacancies_count(self):
+        """
+        Получает список всех компаний и количество вакансий у каждой компании.
+        """
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    SELECT e.name, COUNT(v.vacancy_id) as vacancies_count
+                    FROM employers e
+                    LEFT JOIN vacancies v ON e.employer_id = v.employer_id
+                    GROUP BY e.employer_id, e.name
+                    ORDER BY vacancies_count DESC
+                """)
+                return cur.fetchall()
+        except Exception as e:
+            print(f"Ошибка при получении списка компаний: {e}")
+            return []
+
+    def get_all_vacancies(self):
+        """
+        Получает список всех вакансий с указанием названия компании,
+        названия вакансии, зарплаты и ссылки на вакансию.
+        """
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    SELECT 
+                        e.name as company_name,
+                        v.title as vacancy_title,
+                        v.salary_from,
+                        v.salary_to,
+                        v.currency,
+                        v.url
+                    FROM vacancies v
+                    JOIN employers e ON v.employer_id = e.employer_id
+                    ORDER BY e.name, v.title
+                """)
+                return cur.fetchall()
+        except Exception as e:
+            print(f"Ошибка при получении списка вакансий: {e}")
+            return []
+
+    def get_avg_salary(self):
+        """
+        Получает среднюю зарплату по вакансиям.
+        """
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    SELECT AVG((COALESCE(salary_from, salary_to, 0) + COALESCE(salary_to, salary_from, 0)) / 2) 
+                    FROM vacancies 
+                    WHERE salary_from IS NOT NULL OR salary_to IS NOT NULL
+                """)
+                result = cur.fetchone()
+                return float(result[0]) if result and result[0] is not None else 0.0
+        except Exception as e:
+            print(f"Ошибка при расчете средней зарплаты: {e}")
+            return 0.0
+
+    def get_vacancies_with_higher_salary(self):
+        """
+        Получает список всех вакансий, у которых зарплата выше средней по всем вакансиям.
+        """
+        try:
+            avg_salary = self.get_avg_salary()
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    SELECT 
+                        e.name as company_name,
+                        v.title as vacancy_title,
+                        v.salary_from,
+                        v.salary_to,
+                        v.currency,
+                        v.url
+                    FROM vacancies v
+                    JOIN employers e ON v.employer_id = e.employer_id
+                    WHERE (COALESCE(v.salary_from, 0) + COALESCE(v.salary_to, 0)) / 2 > %s
+                    ORDER BY (COALESCE(v.salary_from, 0) + COALESCE(v.salary_to, 0)) / 2 DESC
+                """, (avg_salary,))
+                return cur.fetchall()
+        except Exception as e:
+            print(f"Ошибка при получении вакансий с высокой зарплатой: {e}")
+            return []
+
+    def get_vacancies_with_keyword(self, keyword: str):
+        """
+        Получает список всех вакансий, в названии которых содержатся переданные в метод слова.
+        """
+        try:
+            with self.conn.cursor() as cur:
+                cur.execute("""
+                    SELECT 
+                        e.name as company_name,
+                        v.title as vacancy_title,
+                        v.salary_from,
+                        v.salary_to,
+                        v.currency,
+                        v.url
+                    FROM vacancies v
+                    JOIN employers e ON v.employer_id = e.employer_id
+                    WHERE LOWER(v.title) LIKE LOWER(%s)
+                    ORDER BY e.name, v.title
+                """, (f'%{keyword}%',))
+                return cur.fetchall()
+        except Exception as e:
+            print(f"Ошибка при поиске вакансий по ключевому слову '{keyword}': {e}")
+            return []

@@ -29,7 +29,7 @@ class HeadHunterAPI:
                 employers = response.json().get("items", [])
                 result_employers = []
                 for employer in employers:
-                    result_employers.append({employer["name"]: employer})
+                    result_employers.append(employer)
                 self.__employers.extend(result_employers)
         return self.__employers
 
@@ -52,10 +52,3 @@ class HeadHunterAPI:
         if response.status_code != 200:
             raise ConnectionError("Не удалось подключиться к HH.ru API")
         return response
-
-
-# if __name__ == '__main__':
-#     hh_api = HeadHunterAPI()
-#     response = hh_api.get_employers()
-#     print(response)
-#     print(len(response))

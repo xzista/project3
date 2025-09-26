@@ -16,9 +16,9 @@ def main():
         employers = hh_api.get_employers()
         print(f"Найдено уникальных работодателей: {len(employers)}")
 
-        print("\n3. Сохранение работодателей в базу данных...")
+        print("\n3. Сохранение первых 10 работодателей в базу данных...")
         successful_employers = 0
-        for i, employer in enumerate(employers):
+        for i, employer in enumerate(employers[:10]):
             print(f"  Обработка {i + 1}/{len(employers)}: {employer.get('name')}")
 
             try:

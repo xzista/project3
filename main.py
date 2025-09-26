@@ -35,8 +35,8 @@ def main():
         all_vacancies = []
 
         for i, employer in enumerate(employers):
-            employer_name = employer.get('name', 'Неизвестно')
-            employer_id = employer.get('id')
+            employer_name = employer.get("name", "Неизвестно")
+            employer_id = employer.get("id")
 
             print(f"Получение вакансий для {i + 1}/{len(employers)}: {employer_name}")
 
@@ -51,7 +51,6 @@ def main():
             except Exception as e:
                 print(f"Ошибка при получении вакансий: {e}")
 
-
         print(f"✓ Всего получено вакансий: {len(all_vacancies)}")
 
         print("\n5. Анализ данных")
@@ -64,7 +63,7 @@ def main():
             print(f"  {company}: {count} вакансий")
 
         avg_salary = db_manager.get_avg_salary()
-        print(f"\n💰 СРЕДНЯЯ ЗАРПЛАТА: {avg_salary:,.0f} руб.".replace(',', ' '))
+        print(f"\n💰 СРЕДНЯЯ ЗАРПЛАТА: {avg_salary:,.0f} руб.".replace(",", " "))
 
         all_vacancies_db = db_manager.get_all_vacancies()
         print(f"\n📋 ВСЕ ВАКАНСИИ (первые 5 из {len(all_vacancies_db)}):")
@@ -74,11 +73,13 @@ def main():
             salary_info = "Не указана"
             if salary_from or salary_to:
                 if salary_from and salary_to:
-                    salary_info = f"{salary_from:,} - {salary_to:,} {currency}".replace(',', ' ')
+                    salary_info = f"{salary_from:,} - {salary_to:,} {currency}".replace(
+                        ",", " "
+                    )
                 elif salary_from:
-                    salary_info = f"от {salary_from:,} {currency}".replace(',', ' ')
+                    salary_info = f"от {salary_from:,} {currency}".replace(",", " ")
                 elif salary_to:
-                    salary_info = f"до {salary_to:,} {currency}".replace(',', ' ')
+                    salary_info = f"до {salary_to:,} {currency}".replace(",", " ")
 
             print(f"  {i + 1}. {company}")
             print(f"     Должность: {title}")
@@ -92,29 +93,42 @@ def main():
         for i, vacancy in enumerate(high_salary_vacancies[:1]):
             company, title, salary_from, salary_to, currency, url = vacancy
             avg_salary_val = (
-                                         salary_from + salary_to) / 2 if salary_from and salary_to else salary_from or salary_to or 0
+                (salary_from + salary_to) / 2
+                if salary_from and salary_to
+                else salary_from or salary_to or 0
+            )
             print(f"  {i + 1}. {company}: {title}")
-            print(f"     Зарплата: {salary_from:,} - {salary_to:,} {currency}".replace(',', ' '))
-            print(f"     Средняя: {avg_salary_val:,.0f} руб.".replace(',', ' '))
+            print(
+                f"     Зарплата: {salary_from:,} - {salary_to:,} {currency}".replace(
+                    ",", " "
+                )
+            )
+            print(f"     Средняя: {avg_salary_val:,.0f} руб.".replace(",", " "))
             print()
 
         print("\n🔍 ПОИСК ВАКАНСИЙ ПО КЛЮЧЕВЫМ СЛОВАМ:")
         print("-" * 40)
-        keyword = input('Введите ключевое слово: ')
+        keyword = input("Введите ключевое слово: ")
 
         keyword_vacancies = db_manager.get_vacancies_with_keyword(keyword)
         if keyword_vacancies:
-            print(f"\n  По ключевому слову '{keyword}' найдено: {len(keyword_vacancies)} вакансий")
+            print(
+                f"\n  По ключевому слову '{keyword}' найдено: {len(keyword_vacancies)} вакансий"
+            )
             for i, vacancy in enumerate(keyword_vacancies[:2]):
                 company, title, salary_from, salary_to, currency, url = vacancy
                 salary_info = "Не указана"
                 if salary_from or salary_to:
                     if salary_from and salary_to:
-                        salary_info = f"{salary_from:,} - {salary_to:,} {currency}".replace(',', ' ')
+                        salary_info = (
+                            f"{salary_from:,} - {salary_to:,} {currency}".replace(
+                                ",", " "
+                            )
+                        )
                     elif salary_from:
-                        salary_info = f"от {salary_from:,} {currency}".replace(',', ' ')
+                        salary_info = f"от {salary_from:,} {currency}".replace(",", " ")
                     elif salary_to:
-                        salary_info = f"до {salary_to:,} {currency}".replace(',', ' ')
+                        salary_info = f"до {salary_to:,} {currency}".replace(",", " ")
 
                 print(f"    {i + 1}. {company}: {title}")
                 print(f"       Зарплата: {salary_info}")
@@ -125,6 +139,7 @@ def main():
     finally:
         db_manager.close_connection()
         print("\nРабота завершена!")
+
 
 if __name__ == "__main__":
     main()

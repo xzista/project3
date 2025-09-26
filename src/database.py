@@ -25,7 +25,8 @@ class DBManager:
         """Создание таблиц в базе данных для работодателей и вакансий"""
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     CREATE TABLE IF NOT EXISTS employers (
                         employer_id INTEGER PRIMARY KEY,
                         name VARCHAR(255) NOT NULL,
@@ -36,9 +37,11 @@ class DBManager:
                         area VARCHAR(100),
                         logo_url VARCHAR(500)
                     )
-                """)
+                """
+                )
 
-                cur.execute("""
+                cur.execute(
+                    """
                     CREATE TABLE IF NOT EXISTS vacancies (
                         vacancy_id INTEGER PRIMARY KEY,
                         employer_id INTEGER REFERENCES employers(employer_id) ON DELETE CASCADE,
@@ -60,7 +63,8 @@ class DBManager:
                         has_test BOOLEAN DEFAULT FALSE,
                         archived BOOLEAN DEFAULT FALSE
                     )
-                """)
+                """
+                )
 
                 print("Таблицы employers и vacancies созданы успешно")
 
@@ -72,11 +76,12 @@ class DBManager:
         Добавление или обновление данных о работодателе из JSON
         """
         try:
-            logo_urls = employer_data.get('logo_urls', {})
-            logo_url = logo_urls.get('original', '') if logo_urls else ''
+            logo_urls = employer_data.get("logo_urls", {})
+            logo_url = logo_urls.get("original", "") if logo_urls else ""
 
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO employers (
                         employer_id, name, url, description, website, 
                         vacancies_count, area, logo_url
@@ -90,39 +95,48 @@ class DBManager:
                     vacancies_count = EXCLUDED.vacancies_count,
                     area = EXCLUDED.area,
                     logo_url = EXCLUDED.logo_url
-                """, (
-                    employer_data.get('id'),
-                    employer_data.get('name'),
-                    employer_data.get('alternate_url'),
-                    employer_data.get('description', ''),
-                    employer_data.get('site_url', ''),
-                    employer_data.get('open_vacancies', 0),
-                    employer_data.get('area', {}).get('name', '') if employer_data.get('area') else '',
-                    logo_url
-                ))
+                """,
+                    (
+                        employer_data.get("id"),
+                        employer_data.get("name"),
+                        employer_data.get("alternate_url"),
+                        employer_data.get("description", ""),
+                        employer_data.get("site_url", ""),
+                        employer_data.get("open_vacancies", 0),
+                        (
+                            employer_data.get("area", {}).get("name", "")
+                            if employer_data.get("area")
+                            else ""
+                        ),
+                        logo_url,
+                    ),
+                )
             print(f"Работодатель {employer_data.get('name')} добавлен/обновлен")
 
         except Exception as e:
-            print(f"Ошибка при добавлении работодателя {employer_data.get('name')}: {e}")
+            print(
+                f"Ошибка при добавлении работодателя {employer_data.get('name')}: {e}"
+            )
 
     def insert_vacancy(self, vacancy_data: dict):
         """
         Добавление или обновление данных о вакансии из JSON
         """
         try:
-            salary = vacancy_data.get('salary', {})
-            employer = vacancy_data.get('employer', {})
-            experience = vacancy_data.get('experience', {})
-            employment = vacancy_data.get('employment', {})
-            schedule = vacancy_data.get('schedule', {})
-            snippet = vacancy_data.get('snippet', {})
+            salary = vacancy_data.get("salary", {})
+            employer = vacancy_data.get("employer", {})
+            experience = vacancy_data.get("experience", {})
+            employment = vacancy_data.get("employment", {})
+            schedule = vacancy_data.get("schedule", {})
+            snippet = vacancy_data.get("snippet", {})
 
-            salary_from = salary.get('from') if salary else None
-            salary_to = salary.get('to') if salary else None
-            currency = salary.get('currency') if salary else None
+            salary_from = salary.get("from") if salary else None
+            salary_to = salary.get("to") if salary else None
+            currency = salary.get("currency") if salary else None
 
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     INSERT INTO vacancies (
                         vacancy_id, employer_id, title, salary_from, salary_to, currency,
                         experience, employment, schedule, url, published_date, 
@@ -143,23 +157,29 @@ class DBManager:
                     responsibility = EXCLUDED.responsibility,
                     area = EXCLUDED.area,
                     work_format = EXCLUDED.work_format
-                """, (
-                    vacancy_data.get('id'),
-                    employer.get('id'),
-                    vacancy_data.get('name'),
-                    salary_from,
-                    salary_to,
-                    currency,
-                    experience.get('name'),
-                    employment.get('name'),
-                    schedule.get('name'),
-                    vacancy_data.get('alternate_url'),
-                    vacancy_data.get('published_at'),
-                    snippet.get('requirement', ''),
-                    snippet.get('responsibility', ''),
-                    vacancy_data.get('area', {}).get('name', ''),
-                    vacancy_data.get('work_format', [{}])[0].get('name', '') if vacancy_data.get('work_format') else ''
-                ))
+                """,
+                    (
+                        vacancy_data.get("id"),
+                        employer.get("id"),
+                        vacancy_data.get("name"),
+                        salary_from,
+                        salary_to,
+                        currency,
+                        experience.get("name"),
+                        employment.get("name"),
+                        schedule.get("name"),
+                        vacancy_data.get("alternate_url"),
+                        vacancy_data.get("published_at"),
+                        snippet.get("requirement", ""),
+                        snippet.get("responsibility", ""),
+                        vacancy_data.get("area", {}).get("name", ""),
+                        (
+                            vacancy_data.get("work_format", [{}])[0].get("name", "")
+                            if vacancy_data.get("work_format")
+                            else ""
+                        ),
+                    ),
+                )
 
             print(f"Вакансия '{vacancy_data.get('name')}' добавлена/обновлена")
 
@@ -172,13 +192,15 @@ class DBManager:
         """
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT e.name, COUNT(v.vacancy_id) as vacancies_count
                     FROM employers e
                     LEFT JOIN vacancies v ON e.employer_id = v.employer_id
                     GROUP BY e.employer_id, e.name
                     ORDER BY vacancies_count DESC
-                """)
+                """
+                )
                 return cur.fetchall()
         except Exception as e:
             print(f"Ошибка при получении списка компаний: {e}")
@@ -191,7 +213,8 @@ class DBManager:
         """
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT 
                         e.name as company_name,
                         v.title as vacancy_title,
@@ -202,7 +225,8 @@ class DBManager:
                     FROM vacancies v
                     JOIN employers e ON v.employer_id = e.employer_id
                     ORDER BY e.name, v.title
-                """)
+                """
+                )
                 return cur.fetchall()
         except Exception as e:
             print(f"Ошибка при получении списка вакансий: {e}")
@@ -214,11 +238,13 @@ class DBManager:
         """
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT AVG((COALESCE(salary_from, salary_to, 0) + COALESCE(salary_to, salary_from, 0)) / 2) 
                     FROM vacancies 
                     WHERE salary_from IS NOT NULL OR salary_to IS NOT NULL
-                """)
+                """
+                )
                 result = cur.fetchone()
                 return float(result[0]) if result and result[0] is not None else 0.0
         except Exception as e:
@@ -232,7 +258,8 @@ class DBManager:
         try:
             avg_salary = self.get_avg_salary()
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT 
                         e.name as company_name,
                         v.title as vacancy_title,
@@ -244,7 +271,9 @@ class DBManager:
                     JOIN employers e ON v.employer_id = e.employer_id
                     WHERE (COALESCE(v.salary_from, 0) + COALESCE(v.salary_to, 0)) / 2 > %s
                     ORDER BY (COALESCE(v.salary_from, 0) + COALESCE(v.salary_to, 0)) / 2 DESC
-                """, (avg_salary,))
+                """,
+                    (avg_salary,),
+                )
                 return cur.fetchall()
         except Exception as e:
             print(f"Ошибка при получении вакансий с высокой зарплатой: {e}")
@@ -256,7 +285,8 @@ class DBManager:
         """
         try:
             with self.conn.cursor() as cur:
-                cur.execute("""
+                cur.execute(
+                    """
                     SELECT 
                         e.name as company_name,
                         v.title as vacancy_title,
@@ -268,7 +298,9 @@ class DBManager:
                     JOIN employers e ON v.employer_id = e.employer_id
                     WHERE LOWER(v.title) LIKE LOWER(%s)
                     ORDER BY e.name, v.title
-                """, (f'%{keyword}%',))
+                """,
+                    (f"%{keyword}%",),
+                )
                 return cur.fetchall()
         except Exception as e:
             print(f"Ошибка при поиске вакансий по ключевому слову '{keyword}': {e}")
